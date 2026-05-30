@@ -1,29 +1,619 @@
 <!DOCTYPE html>
-<html>
-  <head>
-    <title>Samuel's page</title>
-    <style>
-      body {
-        background-image: url('https://i.imgur.com/FQ0fupQ.png'); /* Replace with your image URL */
-        background-size: cover; /* Ensures the image covers the entire background */
-        background-repeat: no-repeat; /* Prevents the image from repeating */
-        background-attachment: fixed; /* Keeps the background fixed during scrolling */
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SubRadar — Subscription Tracker</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #222534;
+      --border: #2e3145;
+      --accent: #6c63ff;
+      --accent-dim: #4b44c4;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --success: #22c55e;
+      --text: #e8eaf6;
+      --muted: #8b8fad;
+      --radius: 12px;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ---------- layout ---------- */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .logo { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.5px; }
+    .logo span { color: var(--accent); }
+
+    main {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 28px 20px 60px;
+    }
+
+    /* ---------- summary cards ---------- */
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+
+    .card-label { font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 6px; }
+    .card-value { font-size: 1.75rem; font-weight: 700; }
+    .card-value.accent { color: var(--accent); }
+    .card-value.warn { color: var(--warn); }
+    .card-value.danger { color: var(--danger); }
+
+    /* ---------- section header ---------- */
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .section-title { font-size: 1rem; font-weight: 600; }
+
+    /* ---------- button ---------- */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 16px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      font-size: .875rem;
+      font-weight: 600;
+      transition: opacity .15s, transform .1s;
+    }
+    .btn:active { transform: scale(.97); }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { opacity: .88; }
+    .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+    .btn-ghost:hover { color: var(--text); border-color: var(--muted); }
+    .btn-danger { background: transparent; color: var(--danger); border: 1px solid transparent; padding: 6px 10px; font-size: .8rem; }
+    .btn-danger:hover { border-color: var(--danger); }
+    .btn-sm { padding: 5px 10px; font-size: .8rem; }
+
+    /* ---------- filter tabs ---------- */
+    .filter-tabs { display: flex; gap: 6px; margin-bottom: 16px; }
+    .tab {
+      padding: 6px 14px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      font-size: .82rem;
+      cursor: pointer;
+      transition: all .15s;
+    }
+    .tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    /* ---------- subscription list ---------- */
+    .sub-list { display: flex; flex-direction: column; gap: 10px; }
+
+    .sub-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      display: grid;
+      grid-template-columns: 40px 1fr auto;
+      align-items: center;
+      gap: 14px;
+      transition: border-color .15s;
+    }
+
+    .sub-card:hover { border-color: #3e4260; }
+    .sub-card.renewing-soon { border-left: 3px solid var(--warn); }
+    .sub-card.cancelled { opacity: .5; }
+
+    .sub-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      flex-shrink: 0;
+    }
+
+    .sub-info { min-width: 0; }
+    .sub-name { font-weight: 600; font-size: .95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sub-meta { font-size: .78rem; color: var(--muted); margin-top: 2px; display: flex; gap: 12px; flex-wrap: wrap; }
+    .badge {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 10px;
+      font-size: .72rem;
+      font-weight: 600;
+    }
+    .badge-warn { background: rgba(245,158,11,.15); color: var(--warn); }
+    .badge-ok { background: rgba(34,197,94,.12); color: var(--success); }
+    .badge-cancelled { background: rgba(139,143,173,.12); color: var(--muted); }
+
+    .sub-right { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+    .sub-amount { font-size: 1rem; font-weight: 700; }
+    .sub-actions { display: flex; gap: 4px; opacity: 0; transition: opacity .15s; }
+    .sub-card:hover .sub-actions { opacity: 1; }
+
+    .empty {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--muted);
+    }
+    .empty h3 { font-size: 1.1rem; margin-bottom: 8px; color: var(--text); }
+    .empty p { font-size: .875rem; line-height: 1.6; }
+
+    /* ---------- modal ---------- */
+    .overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.6);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .overlay.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      width: 100%;
+      max-width: 440px;
+      animation: slideUp .2s ease;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(16px); opacity: 0; }
+      to   { transform: translateY(0);    opacity: 1; }
+    }
+
+    .modal h2 { font-size: 1.1rem; margin-bottom: 22px; }
+
+    .form-group { margin-bottom: 16px; }
+    label { display: block; font-size: .8rem; color: var(--muted); margin-bottom: 6px; font-weight: 500; }
+    input, select {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      color: var(--text);
+      font-size: .9rem;
+      outline: none;
+      transition: border-color .15s;
+    }
+    input:focus, select:focus { border-color: var(--accent); }
+    select option { background: var(--surface2); }
+
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+    .emoji-grid {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 6px;
+    }
+    .emoji-btn {
+      aspect-ratio: 1;
+      border-radius: 8px;
+      border: 2px solid transparent;
+      background: var(--surface2);
+      cursor: pointer;
+      font-size: 1.2rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color .15s;
+    }
+    .emoji-btn.selected { border-color: var(--accent); }
+    .emoji-btn:hover { border-color: var(--muted); }
+
+    .color-grid {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .color-swatch {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform .15s, border-color .15s;
+    }
+    .color-swatch.selected { border-color: var(--text); transform: scale(1.15); }
+
+    .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 22px; }
+
+    /* ---------- price hike alert ---------- */
+    .alert-bar {
+      background: rgba(245,158,11,.1);
+      border: 1px solid rgba(245,158,11,.3);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: .875rem;
+    }
+    .alert-bar.hidden { display: none; }
+
+    /* ---------- responsive ---------- */
+    @media (max-width: 560px) {
+      .summary { grid-template-columns: 1fr 1fr; }
+      .summary .card:last-child { grid-column: span 2; }
+      .form-row { grid-template-columns: 1fr; }
+      .emoji-grid { grid-template-columns: repeat(6, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Sub<span>Radar</span></div>
+  <button class="btn btn-primary" onclick="openModal()">+ Add Subscription</button>
+</header>
+
+<main>
+
+  <div id="alertBar" class="alert-bar hidden">
+    <span style="font-size:1.2rem">⚠️</span>
+    <span id="alertText"></span>
+  </div>
+
+  <div class="summary">
+    <div class="card">
+      <div class="card-label">Monthly spend</div>
+      <div class="card-value accent" id="monthlyTotal">$0</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Annual spend</div>
+      <div class="card-value" id="annualTotal">$0</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Renewing soon</div>
+      <div class="card-value warn" id="renewingSoon">0</div>
+    </div>
+  </div>
+
+  <div class="filter-tabs">
+    <button class="tab active" onclick="setFilter('active', this)">Active</button>
+    <button class="tab" onclick="setFilter('all', this)">All</button>
+    <button class="tab" onclick="setFilter('soon', this)">Renewing soon</button>
+    <button class="tab" onclick="setFilter('cancelled', this)">Cancelled</button>
+  </div>
+
+  <div class="section-header">
+    <span class="section-title" id="listTitle">Active subscriptions</span>
+  </div>
+
+  <div class="sub-list" id="subList"></div>
+
+</main>
+
+<!-- Add / Edit Modal -->
+<div class="overlay" id="overlay" onclick="closeModal(event)">
+  <div class="modal">
+    <h2 id="modalTitle">Add subscription</h2>
+
+    <div class="form-group">
+      <label>Name</label>
+      <input id="fName" type="text" placeholder="Netflix, Spotify, Gym…" maxlength="40" />
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>Amount ($)</label>
+        <input id="fAmount" type="number" min="0" step="0.01" placeholder="9.99" />
+      </div>
+      <div class="form-group">
+        <label>Billing cycle</label>
+        <select id="fCycle">
+          <option value="monthly">Monthly</option>
+          <option value="yearly">Yearly</option>
+          <option value="weekly">Weekly</option>
+          <option value="quarterly">Quarterly</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Next renewal date</label>
+      <input id="fDate" type="date" />
+    </div>
+
+    <div class="form-group">
+      <label>Icon</label>
+      <div class="emoji-grid" id="emojiGrid"></div>
+    </div>
+
+    <div class="form-group">
+      <label>Color</label>
+      <div class="color-grid" id="colorGrid"></div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveSubscription()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const EMOJIS = ['📺','🎵','🎮','💪','📰','☁️','🛡️','📦','🎓','🍔','🧘','✈️','🏠','🚗','💊','🎨','📱','🔒','🎬','🛒','💡','📊','🗂️','⚡'];
+  const COLORS = ['#6c63ff','#3b82f6','#06b6d4','#22c55e','#f59e0b','#ef4444','#ec4899','#a78bfa','#fb923c','#64748b'];
+
+  let subs = JSON.parse(localStorage.getItem('subRadar') || '[]');
+  let editingId = null;
+  let selectedEmoji = '📦';
+  let selectedColor = COLORS[0];
+  let currentFilter = 'active';
+
+  // ---- persistence ----
+  function save() { localStorage.setItem('subRadar', JSON.stringify(subs)); }
+
+  // ---- helpers ----
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+
+  function toMonthly(amount, cycle) {
+    const map = { weekly: 52/12, monthly: 1, quarterly: 1/3, yearly: 1/12 };
+    return amount * (map[cycle] || 1);
+  }
+
+  function daysUntil(dateStr) {
+    const today = new Date(); today.setHours(0,0,0,0);
+    const d = new Date(dateStr + 'T00:00:00');
+    return Math.round((d - today) / 86400000);
+  }
+
+  function fmt(n) {
+    return '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximedFractionDigits: 2 });
+  }
+
+  function fmtDate(dateStr) {
+    const d = new Date(dateStr + 'T00:00:00');
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  }
+
+  // ---- filter ----
+  function setFilter(f, btn) {
+    currentFilter = f;
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+    const labels = { active: 'Active subscriptions', all: 'All subscriptions', soon: 'Renewing in the next 7 days', cancelled: 'Cancelled' };
+    document.getElementById('listTitle').textContent = labels[f];
+    render();
+  }
+
+  function filteredSubs() {
+    const active = subs.filter(s => !s.cancelled);
+    if (currentFilter === 'active') return active;
+    if (currentFilter === 'all') return subs;
+    if (currentFilter === 'soon') return active.filter(s => { const d = daysUntil(s.nextDate); return d >= 0 && d <= 7; });
+    if (currentFilter === 'cancelled') return subs.filter(s => s.cancelled);
+    return subs;
+  }
+
+  // ---- render ----
+  function render() {
+    const active = subs.filter(s => !s.cancelled);
+    const monthly = active.reduce((sum, s) => sum + toMonthly(s.amount, s.cycle), 0);
+    const soon = active.filter(s => { const d = daysUntil(s.nextDate); return d >= 0 && d <= 7; });
+
+    document.getElementById('monthlyTotal').textContent = fmt(monthly);
+    document.getElementById('annualTotal').textContent  = fmt(monthly * 12);
+    document.getElementById('renewingSoon').textContent = soon.length;
+
+    // alert bar
+    const alertBar = document.getElementById('alertBar');
+    if (soon.length) {
+      document.getElementById('alertText').textContent =
+        `${soon.length} subscription${soon.length > 1 ? 's' : ''} renewing within 7 days: ${soon.map(s => s.name).join(', ')}.`;
+      alertBar.classList.remove('hidden');
+    } else {
+      alertBar.classList.add('hidden');
+    }
+
+    const list = document.getElementById('subList');
+    const visible = filteredSubs();
+
+    if (!visible.length) {
+      list.innerHTML = `<div class="empty">
+        <h3>${currentFilter === 'cancelled' ? 'No cancelled subscriptions' : 'No subscriptions yet'}</h3>
+        <p>${currentFilter === 'active' ? 'Add your first subscription to start tracking your spending.' : 'Nothing to show here.'}</p>
+      </div>`;
+      return;
+    }
+
+    // sort by days until renewal (cancelled go to bottom)
+    const sorted = [...visible].sort((a, b) => {
+      if (a.cancelled && !b.cancelled) return 1;
+      if (!a.cancelled && b.cancelled) return -1;
+      return daysUntil(a.nextDate) - daysUntil(b.nextDate);
+    });
+
+    list.innerHTML = sorted.map(s => {
+      const days = daysUntil(s.nextDate);
+      const soon = !s.cancelled && days >= 0 && days <= 7;
+      const overdue = !s.cancelled && days < 0;
+      let badgeHtml = '';
+      if (s.cancelled) badgeHtml = `<span class="badge badge-cancelled">Cancelled</span>`;
+      else if (overdue) badgeHtml = `<span class="badge badge-warn">Overdue</span>`;
+      else if (soon) badgeHtml = `<span class="badge badge-warn">In ${days === 0 ? 'today' : days + 'd'}</span>`;
+      else badgeHtml = `<span class="badge badge-ok">In ${days}d</span>`;
+
+      const monthlyAmt = toMonthly(s.amount, s.cycle);
+      const cycleLabel = { monthly: '/mo', yearly: '/yr', weekly: '/wk', quarterly: '/qtr' }[s.cycle];
+
+      return `<div class="sub-card${soon ? ' renewing-soon' : ''}${s.cancelled ? ' cancelled' : ''}" data-id="${s.id}">
+        <div class="sub-icon" style="background:${s.color}22">${s.emoji}</div>
+        <div class="sub-info">
+          <div class="sub-name">${escHtml(s.name)}</div>
+          <div class="sub-meta">
+            <span>${fmtDate(s.nextDate)}</span>
+            <span>${cycleLabel === '/mo' ? '' : fmt(monthlyAmt) + '/mo · '}${s.cycle}</span>
+            ${badgeHtml}
+          </div>
+        </div>
+        <div class="sub-right">
+          <span class="sub-amount" style="color:${s.color}">${fmt(s.amount)}${cycleLabel}</span>
+          <div class="sub-actions">
+            <button class="btn btn-ghost btn-sm" onclick="editSub('${s.id}')">Edit</button>
+            <button class="btn btn-ghost btn-sm" onclick="toggleCancel('${s.id}')">${s.cancelled ? 'Restore' : 'Cancel'}</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteSub('${s.id}')">Delete</button>
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  function escHtml(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  // ---- CRUD ----
+  function saveSubscription() {
+    const name   = document.getElementById('fName').value.trim();
+    const amount = parseFloat(document.getElementById('fAmount').value);
+    const cycle  = document.getElementById('fCycle').value;
+    const date   = document.getElementById('fDate').value;
+
+    if (!name) { document.getElementById('fName').focus(); return; }
+    if (!amount || amount <= 0) { document.getElementById('fAmount').focus(); return; }
+    if (!date) { document.getElementById('fDate').focus(); return; }
+
+    if (editingId) {
+      const idx = subs.findIndex(s => s.id === editingId);
+      if (idx !== -1) {
+        const old = subs[idx];
+        subs[idx] = { ...old, name, amount, cycle, nextDate: date, emoji: selectedEmoji, color: selectedColor };
       }
-    </style>
-    </style>
-  </head>
-  <body>
-    <h1>Welcome to my page</h1>
-    <p/>
-    <a href="https://www.youtube.com/watch?v=dQw4w9WgXcQ&ab_channel=RickAstley">Please click.</a>
-    <p/>
-    <a href=https://www.youtube.com/watch?v=DfLE8AV5jSE&t=134s&ab_channel=RXZI">Please click.</a> 
-    <p/>     
-    <a href=https://www.youtube.com/watch?v=FnxG5nNcS0I&ab_channel=Memenade">Please click.</a> 
-    <p/>
-    <a href=https://www.youtube.com/watch?v=At8v_Yc044Y">Please click.</a>
-    <p/>
-    <a href=https://www.youtube.com/watch?v=gbNzxvz2_H4">Please click.</a>
-    <p/>
-  </body>
+    } else {
+      subs.push({ id: uid(), name, amount, cycle, nextDate: date, emoji: selectedEmoji, color: selectedColor, cancelled: false, addedAt: Date.now() });
+    }
+
+    save();
+    closeModal();
+    render();
+  }
+
+  function deleteSub(id) {
+    if (!confirm('Delete this subscription?')) return;
+    subs = subs.filter(s => s.id !== id);
+    save(); render();
+  }
+
+  function toggleCancel(id) {
+    const s = subs.find(s => s.id === id);
+    if (s) { s.cancelled = !s.cancelled; save(); render(); }
+  }
+
+  function editSub(id) {
+    const s = subs.find(s => s.id === id);
+    if (!s) return;
+    editingId = id;
+    document.getElementById('modalTitle').textContent = 'Edit subscription';
+    document.getElementById('fName').value   = s.name;
+    document.getElementById('fAmount').value = s.amount;
+    document.getElementById('fCycle').value  = s.cycle;
+    document.getElementById('fDate').value   = s.nextDate;
+    setEmoji(s.emoji);
+    setColor(s.color);
+    document.getElementById('overlay').classList.add('open');
+  }
+
+  // ---- modal ----
+  function openModal() {
+    editingId = null;
+    document.getElementById('modalTitle').textContent = 'Add subscription';
+    document.getElementById('fName').value   = '';
+    document.getElementById('fAmount').value = '';
+    document.getElementById('fCycle').value  = 'monthly';
+    // default date: 30 days from today
+    const d = new Date(); d.setDate(d.getDate() + 30);
+    document.getElementById('fDate').value = d.toISOString().slice(0,10);
+    setEmoji(EMOJIS[0]);
+    setColor(COLORS[0]);
+    document.getElementById('overlay').classList.add('open');
+    setTimeout(() => document.getElementById('fName').focus(), 50);
+  }
+
+  function closeModal(e) {
+    if (e && e.target !== document.getElementById('overlay')) return;
+    document.getElementById('overlay').classList.remove('open');
+    editingId = null;
+  }
+
+  function closeModal() {
+    document.getElementById('overlay').classList.remove('open');
+    editingId = null;
+  }
+
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+  // ---- emoji / color pickers ----
+  function buildPickers() {
+    const eg = document.getElementById('emojiGrid');
+    eg.innerHTML = EMOJIS.map(em =>
+      `<button class="emoji-btn" onclick="setEmoji('${em}')" title="${em}">${em}</button>`
+    ).join('');
+
+    const cg = document.getElementById('colorGrid');
+    cg.innerHTML = COLORS.map(c =>
+      `<div class="color-swatch" style="background:${c}" onclick="setColor('${c}')" title="${c}"></div>`
+    ).join('');
+  }
+
+  function setEmoji(em) {
+    selectedEmoji = em;
+    document.querySelectorAll('.emoji-btn').forEach(b => b.classList.toggle('selected', b.textContent === em));
+  }
+
+  function setColor(c) {
+    selectedColor = c;
+    document.querySelectorAll('.color-swatch').forEach(s => s.classList.toggle('selected', s.style.background === c || s.dataset.c === c));
+  }
+
+  // ---- init ----
+  buildPickers();
+  render();
+</script>
+</body>
 </html>
